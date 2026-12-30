@@ -1,0 +1,62 @@
+schema_version: 1
+
+context:
+  name: buf
+  version: "1.76.0"
+
+package:
+  name: ${{ name }}
+  version: ${{ version }}
+
+source:
+  url: https://github.com/bufbuild/buf/archive/refs/tags/v${{ version }}.tar.gz
+  sha256: 03f461d8e5a325bc67a86172994a8e9ec7de167a5aca0d256e4d72c314ee1f49
+
+build:
+  number: 0
+  script:
+    - if: win
+      then: |
+        go build -v -o "%LIBRARY_BIN%\buf.exe" ./cmd/buf || exit /b 1
+        go build -v -o "%LIBRARY_BIN%\protoc-gen-buf-breaking.exe" ./cmd/protoc-gen-buf-breaking || exit /b 1
+        go build -v -o "%LIBRARY_BIN%\protoc-gen-buf-lint.exe" ./cmd/protoc-gen-buf-lint || exit /b 1
+        go-licenses save ./cmd/... --save_path library_licenses || exit /b 1
+      else: |
+        set -e
+        go build -v -o "$PREFIX/bin/buf" ./cmd/buf
+        go build -v -o "$PREFIX/bin/protoc-gen-buf-breaking" ./cmd/protoc-gen-buf-breaking
+        go build -v -o "$PREFIX/bin/protoc-gen-buf-lint" ./cmd/protoc-gen-buf-lint
+        go-licenses save ./cmd/... --save_path library_licenses
+        chmod -R u+w $(go env GOPATH) && rm -r $(go env GOPATH)
+
+requirements:
+  build:
+    - ${{ compiler('go-nocgo') }}
+    - go-licenses
+
+tests:
+  - package_contents:
+      bin:
+        - buf
+        - protoc-gen-buf-breaking
+        - protoc-gen-buf-lint
+  - script:
+      - buf --version
+
+about:
+  homepage: https://buf.build/
+  repository: https://github.com/bufbuild/buf
+  documentation: https://docs.buf.build/introduction
+  license: Apache-2.0
+  license_file:
+    - LICENSE
+    - library_licenses/
+  summary: A new way of working with Protocol Buffers.
+  description: |
+    Buf's goal is to shift API development toward a schema-driven paradigm and thus pave the way for a future
+    in which APIs are defined in a way that service owners and clients can depend on.
+
+extra:
+  recipe-maintainers:
+    - mariusvniekerk
+    - dbast
